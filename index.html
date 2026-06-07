@@ -2,13 +2,69 @@
 <html lang="pl">
 <head>
 <meta charset="UTF-8">
-<title>Plan nauki</title>
+<title>Plan nauki - Logowanie</title>
 
 <style>
 body {
   font-family: Arial;
   margin: 0;
   background: #f5f5f5;
+}
+
+/* Styl panelu logowania */
+.login-overlay {
+  position: fixed;
+  top: 0; left: 0; width: 100%; height: 100%;
+  background: #f5f5f5;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  z-index: 9999;
+}
+
+.login-box {
+  background: white;
+  padding: 30px;
+  border-radius: 10px;
+  box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+  text-align: center;
+  width: 300px;
+}
+
+.login-box input {
+  width: 100%;
+  padding: 10px;
+  margin: 10px 0;
+  border: 1px solid #ddd;
+  border-radius: 5px;
+  box-sizing: border-box;
+}
+
+.login-box button {
+  width: 100%;
+  padding: 10px;
+  background: #007bff;
+  color: white;
+  border: none;
+  border-radius: 5px;
+  cursor: pointer;
+  font-weight: bold;
+}
+
+.login-box button:hover {
+  background: #0056b3;
+}
+
+.error-msg {
+  color: red;
+  font-size: 14px;
+  margin-top: 5px;
+  display: none;
+}
+
+/* Główne style strony */
+.main-content {
+  display: none; /* Ukryte przed zalogowaniem */
 }
 
 .header {
@@ -19,6 +75,7 @@ body {
   color: white;
   background-color: rgba(0,0,0,0.4);
   background-blend-mode: darken;
+  position: relative;
 }
 
 .user-photo {
@@ -66,10 +123,74 @@ label {
   border-radius: 10px;
   width: 0%;
 }
+
+.user-badge {
+  background: #333;
+  color: white;
+  padding: 5px 10px;
+  border-radius: 5px;
+  font-size: 14px;
+  margin-bottom: 10px;
+  display: inline-block;
+}
+
+/* Sekcja komentarzy */
+.comments-section {
+  background: white;
+  padding: 15px;
+  border-radius: 10px;
+  margin-top: 20px;
+}
+#comment-list {
+  list-style: none;
+  padding: 0;
+}
+#comment-list li {
+  padding: 8px;
+  border-bottom: 1px solid #eee;
+  font-size: 14px;
+}
+#comment-list li strong {
+  color: #007bff;
+}
+.comment-form {
+  margin-top: 15px;
+  display: flex;
+  gap: 10px;
+}
+.comment-form input {
+  flex: 1;
+  padding: 8px;
+  border: 1px solid #ddd;
+  border-radius: 5px;
+}
+.comment-form button {
+  padding: 8px 15px;
+  background: green;
+  color: white;
+  border: none;
+  border-radius: 5px;
+  cursor: pointer;
+}
 </style>
 </head>
 
 <body>
+
+<!-- EKRAN LOGOWANIA -->
+<div id="loginOverlay" class="login-overlay">
+  <div class="login-box">
+    <h2>🔒 Dostęp zablokowany</h2>
+    <p>Podaj swoje imię i hasło</p>
+    <input type="text" id="username" placeholder="Imię (Filip / Gaba)">
+    <input type="password" id="password" placeholder="Hasło">
+    <button onclick="checkLogin()">Zaloguj się</button>
+    <div id="errorMsg" class="error-msg">Błędne imię lub hasło!</div>
+  </div>
+</div>
+
+<!-- GŁÓWNA ZAWARTOŚĆ STRONY -->
+<div id="mainContent" class="main-content">
 
 <div class="header">
   <h1>📋 Mój plan ogarniania życia</h1>
@@ -77,6 +198,7 @@ label {
 </div>
 
 <div class="container">
+  <div id="userBadge" class="user-badge"></div>
 
 <div class="section" id="mgr">
   <h2>Informatyka mgr</h2>
@@ -188,41 +310,98 @@ label {
   <div class="progress"><div class="progress-bar" id="total"></div></div>
 </div>
 
+<!-- SEKCJA KOMENTARZY -->
+<div class="comments-section">
+  <h2>💬 Komentarze</h2>
+  <ul id="comment-list"></ul>
+  <div class="comment-form">
+    <input type="text" id="commentInput" placeholder="Napisz komentarz...">
+    <button onclick="addComment()">Dodaj</button>
+  </div>
+</div>
+
+</div>
 </div>
 
 <script>
+// USERS CONFIGURATION (Możesz tu zmienić hasła!)
+const USERS = {
+  "filip": "haslo123",
+  "gaba": "gaba456"
+};
+
+let currentUser = "";
+
 const checkboxes = document.querySelectorAll("input[type=checkbox]");
+
+function checkLogin() {
+  const userIn = document.getElementById("username").value.trim().toLowerCase();
+  const passIn = document.getElementById("password").value;
+  const errorMsg = document.getElementById("errorMsg");
+
+  if (USERS[userIn] && USERS[userIn] === passIn) {
+    currentUser = userIn;
+    document.getElementById("loginOverlay").style.display = "none";
+    document.getElementById("mainContent").style.display = "block";
+    
+    setupPermissions();
+    loadAppData();
+  } else {
+    errorMsg.style.display = "block";
+  }
+}
+
+function setupPermissions() {
+  const badge = document.getElementById("userBadge");
+  if (currentUser === "filip") {
+    badge.innerText = "Zalogowany jako: Filip (Administrator)";
+    badge.style.background = "green";
+    // Filip może klikać wszystko
+    checkboxes.forEach(cb => cb.disabled = false);
+  } else if (currentUser === "gaba") {
+    badge.innerText = "Zalogowany jako: Gaba (Tylko podgląd)";
+    badge.style.background = "orange";
+    // Gaba ma zablokowane checkboxy
+    checkboxes.forEach(cb => cb.disabled = true);
+  }
+}
 
 function updateProgress(sectionId) {
   const section = document.getElementById(sectionId);
-  const boxes = section.querySelectorAll("input");
-  const checked = section.querySelectorAll("input:checked");
+  const boxes = section.querySelectorAll("input[type=checkbox]");
+  const checked = section.querySelectorAll("input[type=checkbox]:checked");
 
-  const percent = (checked.length / boxes.length) * 100;
+  const percent = boxes.length ? (checked.length / boxes.length) * 100 : 0;
   section.querySelector(".progress-bar").style.width = percent + "%";
 }
 
 function updateTotal() {
-  const all = document.querySelectorAll("input");
-  const checked = document.querySelectorAll("input:checked");
+  const all = document.querySelectorAll("input[type=checkbox]");
+  const checked = document.querySelectorAll("input[type=checkbox]:checked");
 
-  const percent = (checked.length / all.length) * 100;
+  const percent = all.length ? (checked.length / all.length) * 100 : 0;
   document.getElementById("total").style.width = percent + "%";
 }
 
-window.onload = () => {
+function loadAppData() {
+  // Wczytaj stan checkboxów
   checkboxes.forEach((cb, i) => {
     if (localStorage.getItem("task_" + i) === "true") {
       cb.checked = true;
       cb.parentElement.classList.add("done");
+    } else {
+      cb.checked = false;
+      cb.parentElement.classList.remove("done");
     }
   });
 
   updateProgress("mgr");
   updateProgress("math");
   updateTotal();
-};
+  loadComments();
+}
 
+// Obsługa kliknięć (tylko dla Filipa, bo Gaba ma disabled)
 checkboxes.forEach((cb, i) => {
   cb.addEventListener("change", () => {
     localStorage.setItem("task_" + i, cb.checked);
@@ -233,9 +412,36 @@ checkboxes.forEach((cb, i) => {
     updateTotal();
   });
 });
+
+// SYSTEM KOMENTARZY (Zapisywany w LocalStorage)
+function loadComments() {
+  const list = document.getElementById("comment-list");
+  list.innerHTML = "";
+  const comments = JSON.parse(localStorage.getItem("page_comments") || "[]");
+  comments.forEach(c => {
+    const li = document.createElement("li");
+    li.innerHTML = `<strong>${c.user}:</strong> ${c.text}`;
+    list.appendChild(li);
+  });
+}
+
+function addComment() {
+  const input = document.getElementById("commentInput");
+  const text = input.value.trim();
+  if (!text) return;
+
+  const comments = JSON.parse(localStorage.getItem("page_comments") || "[]");
+  
+  // Formatowanie nazwy użytkownika do wyświetlenia
+  const userNameDisplay = currentUser.charAt(0).toUpperCase() + currentUser.slice(1);
+
+  comments.push({ user: userNameDisplay, text: text });
+  localStorage.setItem("page_comments", JSON.stringify(comments));
+  
+  input.value = "";
+  loadComments();
+}
 </script>
 
 </body>
 </html>
-
-```
